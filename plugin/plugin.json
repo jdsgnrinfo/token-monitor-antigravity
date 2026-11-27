@@ -1,0 +1,12 @@
+{
+  "name": "token-monitor",
+  "displayName": "Token Monitor",
+  "description": "Visor gráfico compacto en el panel lateral de Google Antigravity para monitorear el consumo total de tokens, eficiencia de caché y desglose por modelo en tiempo real.",
+  "version": "1.0.0",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Abre el visor de tokens en el panel lateral",
+    "Muéstrame el consumo total de tokens por modelo",
+    "Revisa la eficiencia de caché de mis conversaciones"
+  ]
+}

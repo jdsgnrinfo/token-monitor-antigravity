@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Token Monitor</title>
+  <style>
+    :root {
+      /* Antigravity neutral dark palette (pixel-matched to composer bezel) */
+      --bg-canvas: var(--color-background-primary, #0e0e10);
+      --bg-bezel: #131315;
+      --bg-surface: var(--color-background-secondary, #1c1c1e);
+      --bg-well: #141416;
+      --bg-track: var(--color-background-tertiary, #2a2a2e);
+
+      --border-bezel: rgba(255, 255, 255, 0.08);
+      --border-surface: rgba(255, 255, 255, 0.07);
+      --border-well: rgba(255, 255, 255, 0.06);
+      --highlight-top: rgba(255, 255, 255, 0.05);
+      --shadow-bezel: 0 4px 16px rgba(0, 0, 0, 0.42);
+
+      --text-1: var(--color-text-primary, #ececee);
+      --text-2: var(--color-text-secondary, #b5b5be);
+      --text-3: var(--color-text-tertiary, #9696a0);
+
+      --accent: var(--color-ring-primary, #38bdf8);
+      --ok-bg: var(--color-background-success, rgba(52, 211, 153, 0.16));
+      --ok-fg: var(--color-text-success, #34d399);
+
+      --c-in: #38bdf8;
+      --c-cache: #a78bfa;
+      --c-out: #34d399;
+
+      /* Concentric double-bezel geometry: outer 20px - padding 4px = inner 16px */
+      --r-outer: 20px;
+      --r-inner: 16px;
+      --bezel-pad: 4px;
+    }
+
+    :root[data-theme="light"] {
+      --bg-canvas: var(--color-background-primary, #f7f7f9);
+      --bg-bezel: #efeff2;
+      --bg-surface: var(--color-background-secondary, #ffffff);
+      --bg-well: #f5f5f7;
+      --bg-track: var(--color-background-tertiary, #e4e4e8);
+
+      --border-bezel: rgba(17, 17, 20, 0.08);
+      --border-surface: rgba(17, 17, 20, 0.09);
+      --border-well: rgba(17, 17, 20, 0.07);
+      --highlight-top: rgba(255, 255, 255, 0.85);
+      --shadow-bezel: 0 2px 10px rgba(17, 17, 20, 0.05);
+
+      --text-1: var(--color-text-primary, #141417);
+      --text-2: var(--color-text-secondary, #484852);
+      --text-3: var(--color-text-tertiary, #595965);
+
+      --accent: var(--color-ring-primary, #0284c7);
+      --ok-bg: var(--color-background-success, rgba(5, 150, 105, 0.12));
+      --ok-fg: var(--color-text-success, #047857);
+
+      --c-in: #0284c7;
+      --c-cache: #7c3aed;
+      --c-out: #059669;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg-canvas);
+      color: var(--text-1);
+      font-family: var(--font-sans, system-ui, -apple-system, Segoe UI, Roboto, sans-serif);
+      font-size: 13px;
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .wrap {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    .num { font-variant-numeric: tabular-nums; }
+
+    .updated {
+      font-size: 11px;
+      color: var(--text-3);
+      white-space: nowrap;
+    }
+
+    /* Antigravity Double-Bezel Card (single flat element, mathematically concentric 16px -> 20px) */
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-surface);
+      border-radius: var(--r-inner);
+      padding: 13px 14px;
+      margin: 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow:
+        inset 0 1px 0 var(--highlight-top),
+        0 0 0 4px var(--bg-bezel),
+        0 0 0 5px var(--border-bezel),
+        var(--shadow-bezel);
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card-label {
+      margin: 0;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.045em;
+      color: var(--text-3);
+    }
+
+    /* Hero KPI */
+    .hero-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .hero-val {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+    }
+    .hero-meta {
+      font-size: 11px;
+      color: var(--text-2);
+      text-align: right;
+    }
+
+    /* Stacked bar */
+    .stack-bar {
+      display: flex;
+      height: 6px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: var(--bg-track);
+      gap: 1.5px;
+    }
+    .seg-in { background: var(--c-in); }
+    .seg-cache { background: var(--c-cache); }
+    .seg-out { background: var(--c-out); }
+
+    /* Recessed KPI wells inside the inner surface */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .kpi-box {
+      background: var(--bg-well);
+      border: 1px solid var(--border-well);
+      border-radius: 11px;
+      padding: 8px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .kpi-top {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      color: var(--text-2);
+    }
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+    .kpi-val {
+      font-size: 13.5px;
+      font-weight: 650;
+      letter-spacing: -0.015em;
+    }
+    .kpi-sub {
+      font-size: 11px;
+      color: var(--text-3);
+    }
+
+    /* Model breakdown */
+    .model-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .model-item {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .model-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .model-name {
+      font-size: 12.5px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .model-total {
+      font-size: 12.5px;
+      font-weight: 650;
+      white-space: nowrap;
+    }
+    .model-bar {
+      height: 5px;
+      border-radius: 999px;
+      background: var(--bg-track);
+      overflow: hidden;
+    }
+    .model-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--accent);
+    }
+    .model-sub {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      font-size: 11px;
+      color: var(--text-3);
+      gap: 4px 8px;
+    }
+
+    .empty {
+      text-align: center;
+      color: var(--text-3);
+      padding: 14px 8px;
+      font-size: 12px;
+    }
+
+    @media (max-width: 290px) {
+      .wrap { padding: 8px; }
+      .kpi-grid { grid-template-columns: 1fr; }
+      .hero-meta { text-align: left; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .icon-btn, .tab {
+        transition: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <!-- Totals Summary Card (Double-Bezel) -->
+    <section class="card" aria-labelledby="periodLabel">
+      <div class="card-head">
+        <h1 id="periodLabel" class="card-label">Consumo · Total</h1>
+        <span id="cacheRate" class="updated num">Caché: 0%</span>
+      </div>
+      <div class="hero-row">
+        <span id="heroTotal" class="hero-val num">0</span>
+        <div class="hero-meta num">
+          <div id="heroCalls">0 turnos · 0 chats</div>
+        </div>
+      </div>
+      <div class="stack-bar" aria-hidden="true">
+        <div id="segIn" class="seg-in" style="width:0%"></div>
+        <div id="segCache" class="seg-cache" style="width:0%"></div>
+        <div id="segOut" class="seg-out" style="width:0%"></div>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi-box">
+          <div class="kpi-top"><span class="dot" aria-hidden="true" style="background:var(--c-in)"></span>Input</div>
+          <div id="kpiIn" class="kpi-val num">0</div>
+          <div id="kpiInPct" class="kpi-sub num">0%</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-top"><span class="dot" aria-hidden="true" style="background:var(--c-cache)"></span>Caché</div>
+          <div id="kpiCache" class="kpi-val num">0</div>
+          <div id="kpiCachePct" class="kpi-sub num">0%</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-top"><span class="dot" aria-hidden="true" style="background:var(--c-out)"></span>Output</div>
+          <div id="kpiOut" class="kpi-val num">0</div>
+          <div id="kpiOutPct" class="kpi-sub num">0%</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Model Breakdown Card (Double-Bezel) -->
+    <section class="card" aria-labelledby="modelsHeading">
+      <div class="card-head">
+        <h2 id="modelsHeading" class="card-label">Desglose por modelo</h2>
+        <span id="modelCount" class="updated num">0 modelos</span>
+      </div>
+      <div id="modelList" class="model-list">
+        <div class="empty">Cargando métricas…</div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+/*__EXT_APPS_SDK__*/
+const { App, applyDocumentTheme, applyHostStyleVariables } = __EXT_APPS__;
+
+const PERIOD_NAMES = {
+  today: 'Hoy',
+  week: '7 días',
+  allTime: 'Total',
+};
+
+let state = {
+  data: null,
+  activePeriod: 'allTime',
+  inFlight: false,
+  lastModelsSig: '',
+};
+
+const $ = (id) => document.getElementById(id);
+
+function fmtNum(n) {
+  const v = Number(n) || 0;
+  if (v >= 1_000_000_000) return (v / 1_000_000_000).toFixed(2) + 'B';
+  if (v >= 1_000_000) return (v / 1_000_000).toFixed(2) + 'M';
+  if (v >= 10_000) return (v / 1_000).toFixed(1) + 'K';
+  return v.toLocaleString('es-ES');
+}
+
+function renderModelList(models, pKey) {
+  const sig = pKey + ':' + JSON.stringify(models);
+  if (sig === state.lastModelsSig) return;
+  state.lastModelsSig = sig;
+
+  $('modelCount').textContent = `${models.length} ${models.length === 1 ? 'modelo' : 'modelos'}`;
+  const list = $('modelList');
+  list.textContent = '';
+
+  if (models.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'empty';
+    empty.textContent = 'Sin actividad registrada en este período.';
+    list.appendChild(empty);
+    return;
+  }
+
+  const maxTok = Math.max(1, ...models.map((m) => Number(m.totalTokens) || 0));
+  for (const m of models) {
+    const mTotal = Number(m.totalTokens) || 0;
+    const barW = (mTotal / maxTok) * 100;
+
+    const item = document.createElement('div');
+    item.className = 'model-item';
+
+    const top = document.createElement('div');
+    top.className = 'model-top';
+
+    const nameEl = document.createElement('span');
+    nameEl.className = 'model-name';
+    nameEl.title = String(m.model || '');
+    nameEl.textContent = String(m.displayName || m.model || 'Desconocido');
+
+    const totalEl = document.createElement('span');
+    totalEl.className = 'model-total num';
+    totalEl.textContent = fmtNum(mTotal);
+
+    top.append(nameEl, totalEl);
+
+    const bar = document.createElement('div');
+    bar.className = 'model-bar';
+    bar.setAttribute('aria-hidden', 'true');
+    const fill = document.createElement('div');
+    fill.className = 'model-bar-fill';
+    fill.style.width = `${barW.toFixed(1)}%`;
+    bar.appendChild(fill);
+
+    const sub = document.createElement('div');
+    sub.className = 'model-sub num';
+
+    const leftSub = document.createElement('span');
+    leftSub.textContent = `In ${fmtNum(m.inputTokens)} · Caché ${fmtNum(m.cacheReadTokens)} · Out ${fmtNum(m.outputTokens)}`;
+
+    const rightSub = document.createElement('span');
+    rightSub.textContent = `${m.calls || 0} turnos`;
+
+    sub.append(leftSub, rightSub);
+    item.append(top, bar, sub);
+    list.appendChild(item);
+  }
+}
+
+function render() {
+  const d = state.data;
+  if (!d) return;
+
+  const pKey = state.activePeriod;
+  const p = d[pKey] || { inputTokens: 0, cacheReadTokens: 0, outputTokens: 0, totalTokens: 0, calls: 0, conversations: 0, byModel: [] };
+  const total = Number(p.totalTokens) || 0;
+  const inT = Number(p.inputTokens) || 0;
+  const cacheT = Number(p.cacheReadTokens) || 0;
+  const outT = Number(p.outputTokens) || 0;
+
+  $('periodLabel').textContent = `Consumo · ${PERIOD_NAMES[pKey]}`;
+  $('heroTotal').textContent = fmtNum(total);
+  $('heroCalls').textContent = `${p.calls || 0} turnos · ${p.conversations || 0} chats`;
+
+  const inPct = total > 0 ? (inT / total) * 100 : 0;
+  const cachePct = total > 0 ? (cacheT / total) * 100 : 0;
+  const outPct = total > 0 ? (outT / total) * 100 : 0;
+  const cacheHitDenom = inT + cacheT;
+  const cacheHit = cacheHitDenom > 0 ? (cacheT / cacheHitDenom) * 100 : 0;
+
+  $('cacheRate').textContent = `Caché: ${cacheHit.toFixed(0)}%`;
+  $('segIn').style.width = `${inPct}%`;
+  $('segCache').style.width = `${cachePct}%`;
+  $('segOut').style.width = `${outPct}%`;
+
+  $('kpiIn').textContent = fmtNum(inT);
+  $('kpiInPct').textContent = `${inPct.toFixed(1)}%`;
+  $('kpiCache').textContent = fmtNum(cacheT);
+  $('kpiCachePct').textContent = `${cachePct.toFixed(1)}%`;
+  $('kpiOut').textContent = fmtNum(outT);
+  $('kpiOutPct').textContent = `${outPct.toFixed(1)}%`;
+
+  const models = Array.isArray(p.byModel) ? p.byModel : (p.byModel ? [p.byModel] : []);
+  renderModelList(models, pKey);
+}
+
+// MCP App SDK setup
+const app = new App({ name: 'Token Monitor', version: '1.0.0' }, {});
+
+function applyThemeFromContext(ctx) {
+  if (!ctx) return;
+  if (ctx.theme) {
+    applyDocumentTheme(ctx.theme);
+    document.documentElement.setAttribute('data-theme', ctx.theme);
+  }
+  if (ctx.styles?.variables) applyHostStyleVariables(ctx.styles.variables);
+}
+
+app.ontoolresult = (result) => {
+  if (result?.structuredContent) {
+    state.data = result.structuredContent;
+    render();
+  }
+};
+
+app.onhostcontextchanged = (ctx) => applyThemeFromContext(ctx);
+
+async function refreshStats() {
+  if (state.inFlight) return;
+  state.inFlight = true;
+  try {
+    const res = await app.callServerTool({ name: 'get_token_stats', arguments: {} });
+    if (res?.structuredContent) {
+      state.data = res.structuredContent;
+      render();
+    }
+  } catch (e) {
+    console.error('Refresh error:', e);
+  } finally {
+    state.inFlight = false;
+  }
+}
+
+// Connect to Antigravity host
+await app.connect();
+applyThemeFromContext(app.getHostContext());
+setInterval(refreshStats, 10_000);
+if (!state.data) {
+  refreshStats();
+}
+  </script>
+</body>
+</html>

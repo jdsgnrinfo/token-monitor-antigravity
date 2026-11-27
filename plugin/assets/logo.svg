@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <rect x="12" y="12" width="104" height="104" rx="24" fill="#1E293B"/>
+  <circle cx="64" cy="68" r="34" fill="none" stroke="#334155" stroke-width="10" stroke-dasharray="160 60" stroke-linecap="round" transform="rotate(140 64 68)"/>
+  <circle cx="64" cy="68" r="34" fill="none" stroke="#38BDF8" stroke-width="10" stroke-dasharray="115 105" stroke-linecap="round" transform="rotate(140 64 68)"/>
+  <path d="M64 68 L82 50" stroke="#F8FAFC" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="64" cy="68" r="6" fill="#38BDF8"/>
+  <text x="64" y="102" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="700" fill="#E2E8F0">TOKENS</text>
+</svg>

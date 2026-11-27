@@ -1,0 +1,6 @@
+data/
+.impeccable/
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
