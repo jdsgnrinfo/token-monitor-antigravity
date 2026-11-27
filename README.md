@@ -2,7 +2,9 @@
 
 Widget gráfico compacto y nativo para el **panel lateral (Auxiliary Pane)** de **Google Antigravity** que muestra en tiempo real tu consumo total de tokens, eficiencia de caché y desglose por modelo, leyendo únicamente los logs locales de tu máquina.
 
-- **100% nativo en Windows:** corre sobre PowerShell integrado + MCP Apps SDK embebido. **No requiere Node.js, Python ni Git.**
+- **Multiplataforma (Windows, macOS y Linux):**
+  - En **Windows** corre sobre PowerShell nativo (**sin Node.js, Python ni Git**).
+  - En **macOS y Linux** corre sobre **Python 3** (solo librería estándar, cero dependencias externas).
 - **100% privado y offline:** lee directamente tus archivos locales `transcript.jsonl` sin enviar datos a ningún servidor externo.
 - **Integrado visualmente con Antigravity:** utiliza tarjetas de doble bisel concéntrico y hereda automáticamente el tema claro/oscuro de la interfaz.
 
@@ -10,25 +12,43 @@ Widget gráfico compacto y nativo para el **panel lateral (Auxiliary Pane)** de 
 
 ## Instalación rápida (1 comando)
 
-Abre **PowerShell** en Windows y ejecuta:
-
+### Windows (PowerShell)
 ```powershell
 irm https://raw.githubusercontent.com/jdsgnrinfo/token-monitor-antigravity/main/install.ps1 | iex
 ```
 
-### Instalación manual (clonando el repositorio)
+### macOS y Linux (Terminal)
+```bash
+curl -fsSL https://raw.githubusercontent.com/jdsgnrinfo/token-monitor-antigravity/main/install.sh | sh
+```
 
+---
+
+## Instalación con GitHub CLI (`gh`)
+
+### Windows
 ```powershell
-git clone https://github.com/jdsgnrinfo/token-monitor-antigravity.git
+# Opción A: clonando el repositorio (requiere git)
+gh repo clone jdsgnrinfo/token-monitor-antigravity
 cd token-monitor-antigravity
 powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
+
+# Opción B: solo con gh en 1 línea (sin git)
+gh api repos/jdsgnrinfo/token-monitor-antigravity/contents/install.ps1 -H "Accept: application/vnd.github.raw" | iex
 ```
 
-El instalador copia el plugin automáticamente en:
+### macOS y Linux
+```bash
+# Opción A: clonando el repositorio
+gh repo clone jdsgnrinfo/token-monitor-antigravity
+cd token-monitor-antigravity
+sh ./install.sh
 
-```text
-%USERPROFILE%\.gemini\config\plugins\token-monitor\
+# Opción B: solo con gh en 1 línea (sin git)
+gh api repos/jdsgnrinfo/token-monitor-antigravity/contents/install.sh -H "Accept: application/vnd.github.raw" | sh
 ```
+
+El instalador copia el plugin automáticamente en `~/.gemini/config/plugins/token-monitor/` y configura `mcp_config.json` para tu sistema operativo.
 
 ---
 
@@ -52,10 +72,10 @@ Google Antigravity descubre automáticamente los plugins dentro de `~/.gemini/co
 Cada vez que interactúas con un agente en Google Antigravity, la aplicación registra cada respuesta del modelo (`PLANNER_RESPONSE`) en:
 
 ```text
-%USERPROFILE%\.gemini\antigravity\brain\<conversation-id>\.system_generated\logs\transcript.jsonl
+~/.gemini/antigravity/brain/<conversation-id>/.system_generated/logs/transcript.jsonl
 ```
 
-El servidor MCP local (`bin/server.ps1`) escanea estos archivos y agrega las métricas exactas de todas tus conversaciones acumuladas (**modo Total**).
+El servidor MCP local (`bin/server.ps1` en Windows o `bin/server.py` en macOS/Linux) escanea estos archivos y agrega las métricas exactas de todas tus conversaciones acumuladas (**modo Total**).
 
 ### 2. Qué muestra el widget
 
@@ -85,11 +105,12 @@ El servidor MCP local (`bin/server.ps1`) escanea estos archivos y agrega las mé
 ```text
 plugin/
 ├── plugin.json             # Manifiesto del plugin para descubrimiento automático
-├── mcp_config.json         # Registro del servidor MCP local (PowerShell stdio)
+├── mcp_config.json         # Registro del servidor MCP local (Windows por defecto; install.sh lo adapta a python3)
 ├── assets/
 │   └── logo.svg            # Icono del plugin en Customizations
 ├── bin/
-│   └── server.ps1          # Servidor MCP JSON-RPC 2.0 sobre stdio + escáner de transcripts
+│   ├── server.ps1          # Servidor MCP JSON-RPC 2.0 para Windows (PowerShell nativo)
+│   └── server.py           # Servidor MCP JSON-RPC 2.0 para macOS y Linux (Python 3 stdlib)
 └── ui/
     ├── app.html            # Interfaz del widget (MCP App autocontenida)
     └── ext-apps.bundle.mjs # SDK @modelcontextprotocol/ext-apps embebido offline
@@ -103,13 +124,17 @@ plugin/
 
 ## Desinstalación
 
-Para eliminar el plugin por completo:
-
+### Windows (PowerShell)
 ```powershell
 irm https://raw.githubusercontent.com/jdsgnrinfo/token-monitor-antigravity/main/uninstall.ps1 | iex
 ```
 
-O manualmente eliminando la carpeta `%USERPROFILE%\.gemini\config\plugins\token-monitor`.
+### macOS y Linux (Terminal)
+```bash
+curl -fsSL https://raw.githubusercontent.com/jdsgnrinfo/token-monitor-antigravity/main/uninstall.sh | sh
+```
+
+O manualmente eliminando la carpeta `~/.gemini/config/plugins/token-monitor`.
 
 ---
 
